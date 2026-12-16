@@ -17,7 +17,6 @@ window.AppMap = (() => {
   let routingControl = null;
   let routePanelVisible = false;
 
-  let pinPickerState = null;
   let onSelectCustomerCb = null;
 
   function init(onSelectCustomer) {
@@ -70,17 +69,6 @@ window.AppMap = (() => {
       clusterGroup = L.layerGroup();
     }
     map.addLayer(clusterGroup);
-
-    // Update live koordinat saat Pin Picker aktif
-    map.on('move', () => {
-      if (pinPickerState) {
-        const c = map.getCenter();
-        const readout = document.getElementById('pinCoordsReadout');
-        if (readout) {
-          readout.textContent = `${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}`;
-        }
-      }
-    });
 
     // Marker khusus Kantor PLN UP3 Magelang (bentuk & warna berbeda dari pin pelanggan)
     const up3Icon = L.divIcon({
@@ -154,7 +142,6 @@ window.AppMap = (() => {
       );
 
       marker.on('click', () => {
-        if (pinPickerState) return;
         if (onSelectCustomerCb) onSelectCustomerCb(cust);
       });
 
@@ -363,49 +350,6 @@ window.AppMap = (() => {
     if (btn) btn.textContent = 'Detail';
   }
 
-  /* ==================== PIN PICKER MODE ==================== */
-  function enterPinPicker({ title, initialLat, initialLng, onConfirm, onCancel }) {
-    if (!map) return;
-    pinPickerState = { onConfirm, onCancel };
-
-    document.getElementById('mapTopBar')?.classList.add('hidden');
-    document.getElementById('fabAddCustomer')?.classList.add('hidden');
-    document.getElementById('pinPickerOverlay')?.classList.remove('hidden');
-
-    const titleEl = document.getElementById('pinPickerTitle');
-    if (titleEl) titleEl.textContent = title || 'Pilih Lokasi Pelanggan';
-
-    if (typeof initialLat === 'number' && typeof initialLng === 'number') {
-      map.setView([initialLat, initialLng], 17);
-    }
-
-    const c = map.getCenter();
-    const readout = document.getElementById('pinCoordsReadout');
-    if (readout) readout.textContent = `${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}`;
-  }
-
-  function confirmPinPicker() {
-    if (!pinPickerState || !map) return;
-    const c = map.getCenter();
-    const cb = pinPickerState.onConfirm;
-    exitPinPicker();
-    if (cb) cb({ lat: Number(c.lat.toFixed(6)), lng: Number(c.lng.toFixed(6)) });
-  }
-
-  function cancelPinPicker() {
-    if (!pinPickerState) return;
-    const cb = pinPickerState.onCancel;
-    exitPinPicker();
-    if (cb) cb();
-  }
-
-  function exitPinPicker() {
-    pinPickerState = null;
-    document.getElementById('pinPickerOverlay')?.classList.add('hidden');
-    document.getElementById('mapTopBar')?.classList.remove('hidden');
-    document.getElementById('fabAddCustomer')?.classList.remove('hidden');
-  }
-
   function invalidateSize() {
     if (map) {
       setTimeout(() => map.invalidateSize(), 80);
@@ -422,9 +366,6 @@ window.AppMap = (() => {
     startRouteTo,
     toggleRouteInstructions,
     clearRoute,
-    enterPinPicker,
-    confirmPinPicker,
-    cancelPinPicker,
     invalidateSize
   };
 })();

@@ -35,7 +35,6 @@
   document.addEventListener('DOMContentLoaded', () => {
     window.AppMap.init((customer) => openCustomerSheet(customer.idPel));
     bindEvents();
-    loadSettingsUI();
     syncData(true);
     registerServiceWorker();
   });
@@ -188,7 +187,7 @@
                 ${
                   mapped
                     ? `<button type="button" class="btn btn-secondary btn-sm" data-action="locate-cust" data-id="${escapeHtml(c.idPel)}">Peta</button>`
-                    : `<button type="button" class="btn btn-primary btn-sm" data-action="pin-cust" data-id="${escapeHtml(c.idPel)}">Tandai Lokasi</button>`
+                    : `<button type="button" class="btn btn-primary btn-sm" data-action="edit-cust" data-id="${escapeHtml(c.idPel)}">Isi Koordinat</button>`
                 }
                 <button type="button" class="btn btn-ghost btn-sm" data-action="visit-cust" data-id="${escapeHtml(c.idPel)}">+ Kunjungan</button>
               </div>
@@ -326,8 +325,8 @@
       ${
         !mapped
           ? `<div class="card" style="background:#fff1f2;border-color:#fecdd3;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px">
-              <div style="font-size:12.5px;color:#9f1239"><strong>Lokasi belum ditandai di peta.</strong><br/>Tentukan titik koordinatnya sekarang.</div>
-              <button type="button" class="btn btn-primary btn-sm" data-action="pin-cust" data-id="${escapeHtml(c.idPel)}">Tandai</button>
+              <div style="font-size:12.5px;color:#9f1239"><strong>Koordinat belum diisi.</strong><br/>Tempel link Google Maps atau isi koordinat lewat Edit Data.</div>
+              <button type="button" class="btn btn-primary btn-sm" data-action="edit-cust" data-id="${escapeHtml(c.idPel)}">Isi</button>
             </div>`
           : ''
       }
@@ -474,39 +473,6 @@
     }
   }
 
-  /* ==================== QUICK PIN LOCATION FOR EXISTING CUSTOMER ==================== */
-  function startQuickPinForCustomer(idPel) {
-    const cust = state.customers.find((c) => c.idPel === idPel);
-    if (!cust) return;
-    closeCustomerSheet();
-    switchView('view-map');
-
-    window.AppMap.enterPinPicker({
-      title: `Tandai Lokasi: ${cust.nama}`,
-      initialLat: hasCoords(cust) ? cust.latitude : undefined,
-      initialLng: hasCoords(cust) ? cust.longitude : undefined,
-      async onConfirm({ lat, lng }) {
-        try {
-          showToast('Menyimpan koordinat lokasi...', 'info', 2000);
-          await window.AppApi.updateCustomer(cust.idPel, {
-            ...cust,
-            latitude: lat,
-            longitude: lng
-          });
-          showToast(`Lokasi ${cust.nama} berhasil ditandai!`, 'success');
-          await syncData(false);
-          const updated = state.customers.find((x) => x.idPel === cust.idPel);
-          if (updated) window.AppMap.focusCustomer(updated, true);
-        } catch (err) {
-          showToast(err.message || 'Gagal menyimpan koordinat.', 'error');
-        }
-      },
-      onCancel() {
-        showToast('Penandaan lokasi dibatalkan.', 'info', 1800);
-      }
-    });
-  }
-
   /* ==================== VISIT MODAL ==================== */
   function openVisitModal(preselectedIdPel = null) {
     const select = document.getElementById('visitCustomerSelect');
@@ -608,7 +574,7 @@
     }
   }
 
-  /* ==================== NAVIGATION & SETTINGS ==================== */
+  /* ==================== NAVIGATION ==================== */
   function switchView(viewId) {
     state.activeView = viewId;
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === viewId));
@@ -617,11 +583,6 @@
     if (viewId === 'view-map') {
       window.AppMap.invalidateSize();
     }
-  }
-
-  function loadSettingsUI() {
-    const input = document.getElementById('inputApiBase');
-    if (input) input.value = window.AppApi.getSteinUrl();
   }
 
   /* ==================== EVENT BINDINGS ==================== */
@@ -669,11 +630,6 @@
     // Route Banner Controls
     document.getElementById('btnToggleRouteSteps')?.addEventListener('click', () => window.AppMap.toggleRouteInstructions());
     document.getElementById('btnCloseRoute')?.addEventListener('click', () => window.AppMap.clearRoute());
-
-    // Pin Picker Controls
-    document.getElementById('btnPinUseGps')?.addEventListener('click', () => window.AppMap.locateUser({ fly: true }));
-    document.getElementById('btnPinConfirm')?.addEventListener('click', () => window.AppMap.confirmPinPicker());
-    document.getElementById('btnPinCancel')?.addEventListener('click', () => window.AppMap.cancelPinPicker());
 
     // List View Search & Filter
     document.getElementById('listSearchInput')?.addEventListener('input', (e) => {
@@ -733,26 +689,6 @@
         showToast(`Koordinat GPS diisi (±${Math.round(pos.accuracy)}m)`, 'success');
       } catch (_) {}
     });
-    document.getElementById('btnFormPickMap')?.addEventListener('click', () => {
-      const curLat = parseFloat(document.getElementById('custLat').value);
-      const curLng = parseFloat(document.getElementById('custLng').value);
-      closeModal('customerModal');
-      switchView('view-map');
-      window.AppMap.enterPinPicker({
-        title: 'Pilih Titik Lokasi Pelanggan',
-        initialLat: Number.isNaN(curLat) ? undefined : curLat,
-        initialLng: Number.isNaN(curLng) ? undefined : curLng,
-        onConfirm({ lat, lng }) {
-          document.getElementById('custLat').value = lat;
-          document.getElementById('custLng').value = lng;
-          document.getElementById('customerModal')?.classList.remove('hidden');
-          showToast('Koordinat peta dimasukkan ke form.', 'success', 2000);
-        },
-        onCancel() {
-          document.getElementById('customerModal')?.classList.remove('hidden');
-        }
-      });
-    });
 
     // Visit Form
     document.getElementById('visitForm')?.addEventListener('submit', handleSaveVisit);
@@ -761,12 +697,6 @@
 
     // Settings buttons
     document.getElementById('btnTestConnection')?.addEventListener('click', () => syncData(false));
-    document.getElementById('btnSaveApiBase')?.addEventListener('click', () => {
-      const val = document.getElementById('inputApiBase').value;
-      window.AppApi.setSteinUrl(val);
-      showToast('URL SteinHQ disimpan. Menyinkronkan...', 'info', 2000);
-      syncData(false);
-    });
     document.getElementById('btnFixCoords')?.addEventListener('click', async () => {
       try {
         const res = await window.AppApi.fixCoordinates();
@@ -834,8 +764,6 @@
             switchView('view-map');
             window.AppMap.focusCustomer(cust, true);
           }
-        } else if (action === 'pin-cust') {
-          startQuickPinForCustomer(id);
         } else if (action === 'visit-cust') {
           closeCustomerSheet();
           openVisitModal(id);

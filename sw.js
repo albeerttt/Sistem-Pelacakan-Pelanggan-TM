@@ -1,14 +1,14 @@
-const CACHE_NAME = 'tm-magelang-v3';
+const CACHE_NAME = 'tm-magelang-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=3',
-  './js/config.js?v=3',
-  './js/utils.js?v=3',
-  './js/api.js?v=3',
-  './js/map.js?v=3',
-  './js/app.js?v=3',
+  './css/style.css?v=4',
+  './js/config.js?v=4',
+  './js/utils.js?v=4',
+  './js/api.js?v=4',
+  './js/map.js?v=4',
+  './js/app.js?v=4',
   './vendor/leaflet-routing-machine.css',
   './vendor/MarkerCluster.Default.css',
   './assets/icon.svg'

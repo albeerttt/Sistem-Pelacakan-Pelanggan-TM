@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="./vendor/leaflet-routing-machine.css" />
 
   <!-- App CSS -->
-  <link rel="stylesheet" href="./css/style.css?v=3" />
+  <link rel="stylesheet" href="./css/style.css?v=4" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -128,32 +128,6 @@
           <line x1="5" y1="12" x2="19" y2="12"></line>
         </svg>
       </button>
-
-      <!-- Precision Pin Picker Overlay -->
-      <div id="pinPickerOverlay" class="pin-picker-overlay hidden">
-        <div class="pin-picker-banner">
-          <strong id="pinPickerTitle">Pilih Lokasi Pelanggan</strong>
-          <span>Geser peta hingga tanda silang tepat di lokasi pelanggan</span>
-        </div>
-        <div class="pin-crosshair" aria-hidden="true">
-          <svg viewBox="0 0 48 48" width="48" height="48">
-            <circle cx="24" cy="24" r="10" fill="none" stroke="#0284C7" stroke-width="2.5"/>
-            <circle cx="24" cy="24" r="3" fill="#EF4444"/>
-            <line x1="24" y1="2" x2="24" y2="12" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round"/>
-            <line x1="24" y1="36" x2="24" y2="46" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round"/>
-            <line x1="2" y1="24" x2="12" y2="24" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round"/>
-            <line x1="36" y1="24" x2="46" y2="24" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <div class="pin-picker-bar">
-          <div class="pin-coords-readout" id="pinCoordsReadout">-7.470500, 110.217700</div>
-          <div class="pin-picker-btns">
-            <button type="button" id="btnPinUseGps" class="btn btn-secondary">GPS Saya</button>
-            <button type="button" id="btnPinCancel" class="btn btn-ghost">Batal</button>
-            <button type="button" id="btnPinConfirm" class="btn btn-primary">Gunakan Titik</button>
-          </div>
-        </div>
-      </div>
     </section>
 
     <!-- ==================== VIEW 2: DAFTAR PELANGGAN ==================== -->
@@ -250,33 +224,6 @@
             <button type="button" id="btnExportVisitsCsv" class="btn btn-ghost">Export CSV Kunjungan</button>
             <button type="button" id="btnResetLocalCache" class="btn btn-ghost">Reset Cache Lokal</button>
           </div>
-        </div>
-
-        <!-- Custom SteinHQ / API Endpoint -->
-        <div class="card settings-card">
-          <h2>URL API SteinHQ</h2>
-          <p class="muted-text">
-            Sudah terisi otomatis dengan endpoint SteinHQ Spreadsheet Anda. Ubah hanya jika membuat storage SteinHQ baru.
-          </p>
-          <div class="form-group">
-            <label for="inputApiBase">SteinHQ Storage URL</label>
-            <div class="inline-input-row">
-              <input type="url" id="inputApiBase" placeholder="https://api.steinhq.com/v1/storages/..." />
-              <button type="button" id="btnSaveApiBase" class="btn btn-primary btn-sm">Simpan</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Setup Guide -->
-        <div class="card settings-card">
-          <h2>Panduan Deploy ke Vercel (1 Menit)</h2>
-          <ol class="setup-steps">
-            <li>Push folder proyek ini ke repository <strong>GitHub</strong> Anda.</li>
-            <li>Buka <strong>Vercel</strong> → <strong>Add New Project</strong> → pilih repository tersebut.</li>
-            <li><em>(Opsional)</em> Tambahkan Environment Variable <code>STEIN_API_URL</code> di Vercel jika ingin mengganti endpoint SteinHQ tanpa mengubah kode. Secara default URL SteinHQ Anda sudah aktif.</li>
-            <li>Klik <strong>Deploy</strong> — selesai! Tanpa Google Cloud Console dan tanpa Apps Script.</li>
-            <li>Buka di HP lalu pilih <strong>Add to Home Screen</strong> agar tampil seperti aplikasi mobile native.</li>
-          </ol>
         </div>
       </div>
     </section>
@@ -387,8 +334,7 @@
             <div class="coord-box-header">
               <span>Koordinat Lokasi</span>
               <div class="coord-box-actions">
-                <button type="button" id="btnFormUseGps" class="btn-chip">GPS Saat Ini</button>
-                <button type="button" id="btnFormPickMap" class="btn-chip btn-chip-primary">Pilih di Peta</button>
+                <button type="button" id="btnFormUseGps" class="btn-chip btn-chip-primary">GPS Saat Ini</button>
               </div>
             </div>
             <div class="form-row-2">
@@ -517,10 +463,10 @@
   <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js" crossorigin=""></script>
 
   <!-- App Modules -->
-  <script src="./js/config.js?v=3"></script>
-  <script src="./js/utils.js?v=3"></script>
-  <script src="./js/api.js?v=3"></script>
-  <script src="./js/map.js?v=3"></script>
-  <script src="./js/app.js?v=3"></script>
+  <script src="./js/config.js?v=4"></script>
+  <script src="./js/utils.js?v=4"></script>
+  <script src="./js/api.js?v=4"></script>
+  <script src="./js/map.js?v=4"></script>
+  <script src="./js/app.js?v=4"></script>
 </body>
 </html>
