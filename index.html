@@ -22,10 +22,9 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <!-- Local Plugin CSS (dari folder proyek) -->
   <link rel="stylesheet" href="./vendor/MarkerCluster.Default.css" />
-  <link rel="stylesheet" href="./vendor/leaflet-routing-machine.css" />
 
   <!-- App CSS -->
-  <link rel="stylesheet" href="./css/style.css?v=4" />
+  <link rel="stylesheet" href="./css/style.css?v=5" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -80,18 +79,6 @@
         </div>
       </header>
 
-      <!-- Active Routing Banner -->
-      <div id="routeBanner" class="route-banner hidden" role="status">
-        <div class="route-banner-info">
-          <div class="route-banner-title" id="routeDestName">Rute ke Pelanggan</div>
-          <div class="route-banner-meta" id="routeSummary">Menghitung rute...</div>
-        </div>
-        <div class="route-banner-actions">
-          <button type="button" id="btnToggleRouteSteps" class="btn-mini">Detail</button>
-          <button type="button" id="btnCloseRoute" class="btn-mini btn-mini-danger">Tutup</button>
-        </div>
-      </div>
-
       <!-- Leaflet Map Container -->
       <div id="map" class="map-container"></div>
 
@@ -128,6 +115,32 @@
           <line x1="5" y1="12" x2="19" y2="12"></line>
         </svg>
       </button>
+
+      <!-- Precision Pin Picker Overlay -->
+      <div id="pinPickerOverlay" class="pin-picker-overlay hidden">
+        <div class="pin-picker-banner">
+          <strong id="pinPickerTitle">Pilih Lokasi Pelanggan</strong>
+          <span>Geser peta hingga tanda silang tepat di lokasi pelanggan</span>
+        </div>
+        <div class="pin-crosshair" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="48" height="48">
+            <circle cx="24" cy="24" r="10" fill="none" stroke="#0284C7" stroke-width="2.5"/>
+            <circle cx="24" cy="24" r="3" fill="#EF4444"/>
+            <line x1="24" y1="2" x2="24" y2="12" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="24" y1="36" x2="24" y2="46" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="2" y1="24" x2="12" y2="24" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="36" y1="24" x2="46" y2="24" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="pin-picker-bar">
+          <div class="pin-coords-readout" id="pinCoordsReadout">-7.475817, 110.219030</div>
+          <div class="pin-picker-btns">
+            <button type="button" id="btnPinUseGps" class="btn btn-secondary">GPS Saya</button>
+            <button type="button" id="btnPinCancel" class="btn btn-ghost">Batal</button>
+            <button type="button" id="btnPinConfirm" class="btn btn-primary">Gunakan Titik</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== VIEW 2: DAFTAR PELANGGAN ==================== -->
@@ -334,7 +347,8 @@
             <div class="coord-box-header">
               <span>Koordinat Lokasi</span>
               <div class="coord-box-actions">
-                <button type="button" id="btnFormUseGps" class="btn-chip btn-chip-primary">GPS Saat Ini</button>
+                <button type="button" id="btnFormUseGps" class="btn-chip">GPS Saat Ini</button>
+                <button type="button" id="btnFormPickMap" class="btn-chip btn-chip-primary">Pilih di Peta</button>
               </div>
             </div>
             <div class="form-row-2">
@@ -457,16 +471,14 @@
 
   <!-- Leaflet 1.9.4 Core JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <!-- Plugin 1: Leaflet.markercluster -->
+  <!-- Plugin: Leaflet.markercluster -->
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
-  <!-- Plugin 2: leaflet-routing-machine -->
-  <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js" crossorigin=""></script>
 
   <!-- App Modules -->
-  <script src="./js/config.js?v=4"></script>
-  <script src="./js/utils.js?v=4"></script>
-  <script src="./js/api.js?v=4"></script>
-  <script src="./js/map.js?v=4"></script>
-  <script src="./js/app.js?v=4"></script>
+  <script src="./js/config.js?v=5"></script>
+  <script src="./js/utils.js?v=5"></script>
+  <script src="./js/api.js?v=5"></script>
+  <script src="./js/map.js?v=5"></script>
+  <script src="./js/app.js?v=5"></script>
 </body>
 </html>

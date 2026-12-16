@@ -1,15 +1,14 @@
-const CACHE_NAME = 'tm-magelang-v4';
+const CACHE_NAME = 'tm-magelang-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=4',
-  './js/config.js?v=4',
-  './js/utils.js?v=4',
-  './js/api.js?v=4',
-  './js/map.js?v=4',
-  './js/app.js?v=4',
-  './vendor/leaflet-routing-machine.css',
+  './css/style.css?v=5',
+  './js/config.js?v=5',
+  './js/utils.js?v=5',
+  './js/api.js?v=5',
+  './js/map.js?v=5',
+  './js/app.js?v=5',
   './vendor/MarkerCluster.Default.css',
   './assets/icon.svg'
 ];
@@ -33,8 +32,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  // Jangan cache request API backend, SteinHQ, atau OSRM agar data selalu segar
-  if (url.pathname.startsWith('/api/') || url.hostname.includes('steinhq.com') || url.hostname.includes('osrm')) {
+  // Jangan cache request API backend atau SteinHQ agar data selalu segar
+  if (url.pathname.startsWith('/api/') || url.hostname.includes('steinhq.com')) {
     return;
   }
   event.respondWith(

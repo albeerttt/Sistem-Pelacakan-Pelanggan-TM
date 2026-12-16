@@ -14,9 +14,7 @@ window.AppMap = (() => {
   let userMarker = null;
   let userAccuracyCircle = null;
 
-  let routingControl = null;
-  let routePanelVisible = false;
-
+  let pinPickerState = null;
   let onSelectCustomerCb = null;
 
   function init(onSelectCustomer) {
@@ -70,6 +68,17 @@ window.AppMap = (() => {
     }
     map.addLayer(clusterGroup);
 
+    // Update live koordinat saat Pin Picker aktif
+    map.on('move', () => {
+      if (pinPickerState) {
+        const c = map.getCenter();
+        const readout = document.getElementById('pinCoordsReadout');
+        if (readout) {
+          readout.textContent = `${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}`;
+        }
+      }
+    });
+
     // Marker khusus Kantor PLN UP3 Magelang (bentuk & warna berbeda dari pin pelanggan)
     const up3Icon = L.divIcon({
       className: 'up3-hq-marker-wrap',
@@ -97,7 +106,7 @@ window.AppMap = (() => {
       .bindPopup(
         `<div style="font-family:inherit;line-height:1.4">
           <strong style="color:#0c4a6e;font-size:13.5px">⚡ ${escapeHtml(UP3_OFFICE.name)}</strong><br/>
-          <span style="font-size:11.5px;color:#475569">Kantor Induk / Titik Awal Rute Default</span><br/>
+          <span style="font-size:11.5px;color:#475569">Kantor Induk PLN UP3 Magelang</span><br/>
           <code style="font-size:11px;color:#0369a1">${UP3_OFFICE.lat.toFixed(6)}, ${UP3_OFFICE.lng.toFixed(6)}</code>
         </div>`
       )
@@ -142,6 +151,7 @@ window.AppMap = (() => {
       );
 
       marker.on('click', () => {
+        if (pinPickerState) return;
         if (onSelectCustomerCb) onSelectCustomerCb(cust);
       });
 
@@ -252,102 +262,47 @@ window.AppMap = (() => {
     });
   }
 
-  /* ==================== ROUTING (leaflet-routing-machine) ==================== */
-  async function startRouteTo(customer) {
-    if (!hasCoords(customer)) {
-      showToast('Pelanggan ini belum memiliki koordinat lokasi.', 'warning');
-      return;
-    }
-    if (typeof L.Routing === 'undefined') {
-      showToast('Plugin routing tidak termuat. Membuka Google Maps...', 'warning');
-      window.open(`https://www.google.com/maps/dir/?api=1&destination=${customer.latitude},${customer.longitude}`, '_blank');
-      return;
-    }
+  /* ==================== PIN PICKER MODE ==================== */
+  function enterPinPicker({ title, initialLat, initialLng, onConfirm, onCancel }) {
+    if (!map) return;
+    pinPickerState = { onConfirm, onCancel };
 
-    clearRoute();
+    document.getElementById('mapTopBar')?.classList.add('hidden');
+    document.getElementById('fabAddCustomer')?.classList.add('hidden');
+    document.getElementById('pinPickerOverlay')?.classList.remove('hidden');
 
-    const banner = document.getElementById('routeBanner');
-    const destEl = document.getElementById('routeDestName');
-    const summaryEl = document.getElementById('routeSummary');
-    if (destEl) destEl.textContent = `Rute ke ${customer.nama}`;
-    if (summaryEl) summaryEl.textContent = 'Mencari titik awal & menghitung rute...';
-    if (banner) banner.classList.remove('hidden');
+    const titleEl = document.getElementById('pinPickerTitle');
+    if (titleEl) titleEl.textContent = title || 'Pilih Lokasi Pelanggan';
 
-    let startPoint = userLatLng;
-    let originLabel = 'Lokasi GPS Anda';
-
-    if (!startPoint) {
-      try {
-        const pos = await locateUser({ fly: false, silent: true });
-        startPoint = L.latLng(pos.lat, pos.lng);
-      } catch (_) {
-        startPoint = L.latLng(UP3_OFFICE.lat, UP3_OFFICE.lng);
-        originLabel = UP3_OFFICE.name;
-        showToast(`GPS tidak aktif — rute dimulai dari ${UP3_OFFICE.name}`, 'info', 3000);
-      }
+    if (typeof initialLat === 'number' && typeof initialLng === 'number') {
+      map.setView([initialLat, initialLng], 17);
     }
 
-    const endPoint = L.latLng(customer.latitude, customer.longitude);
-
-    routingControl = L.Routing.control({
-      waypoints: [startPoint, endPoint],
-      router: L.Routing.osrmv1({
-        serviceUrl: 'https://router.project-osrm.org/route/v1',
-        profile: 'driving'
-      }),
-      routeWhileDragging: false,
-      addWaypoints: false,
-      draggableWaypoints: false,
-      fitSelectedRoutes: true,
-      showAlternatives: false,
-      createMarker: () => null,
-      lineOptions: {
-        styles: [
-          { color: '#0c4a6e', opacity: 0.9, weight: 7 },
-          { color: '#38bdf8', opacity: 0.95, weight: 4 }
-        ]
-      }
-    }).addTo(map);
-
-    // Sembunyikan panel instruksi panjang secara default di layar HP
-    routePanelVisible = false;
-    const container = routingControl.getContainer();
-    if (container) container.classList.add('lrm-hidden-panel');
-
-    routingControl.on('routesfound', (e) => {
-      const route = e.routes && e.routes[0];
-      if (!route || !summaryEl) return;
-      const km = (route.summary.totalDistance / 1000).toFixed(1);
-      const mins = Math.max(1, Math.round(route.summary.totalTime / 60));
-      summaryEl.textContent = `${km} km • ±${mins} mnt (dari ${originLabel})`;
-    });
-
-    routingControl.on('routingerror', () => {
-      if (summaryEl) summaryEl.textContent = 'Server rute sibuk. Gunakan tombol Google Maps.';
-      showToast('Gagal menghitung rute OSRM. Anda bisa gunakan Google Maps.', 'warning');
-    });
+    const c = map.getCenter();
+    const readout = document.getElementById('pinCoordsReadout');
+    if (readout) readout.textContent = `${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}`;
   }
 
-  function toggleRouteInstructions() {
-    if (!routingControl) return;
-    const container = routingControl.getContainer();
-    if (!container) return;
-    routePanelVisible = !routePanelVisible;
-    container.classList.toggle('lrm-hidden-panel', !routePanelVisible);
-    const btn = document.getElementById('btnToggleRouteSteps');
-    if (btn) btn.textContent = routePanelVisible ? 'Sembunyi' : 'Detail';
+  function confirmPinPicker() {
+    if (!pinPickerState || !map) return;
+    const c = map.getCenter();
+    const cb = pinPickerState.onConfirm;
+    exitPinPicker();
+    if (cb) cb({ lat: Number(c.lat.toFixed(6)), lng: Number(c.lng.toFixed(6)) });
   }
 
-  function clearRoute() {
-    if (routingControl && map) {
-      map.removeControl(routingControl);
-      routingControl = null;
-    }
-    routePanelVisible = false;
-    const banner = document.getElementById('routeBanner');
-    if (banner) banner.classList.add('hidden');
-    const btn = document.getElementById('btnToggleRouteSteps');
-    if (btn) btn.textContent = 'Detail';
+  function cancelPinPicker() {
+    if (!pinPickerState) return;
+    const cb = pinPickerState.onCancel;
+    exitPinPicker();
+    if (cb) cb();
+  }
+
+  function exitPinPicker() {
+    pinPickerState = null;
+    document.getElementById('pinPickerOverlay')?.classList.add('hidden');
+    document.getElementById('mapTopBar')?.classList.remove('hidden');
+    document.getElementById('fabAddCustomer')?.classList.remove('hidden');
   }
 
   function invalidateSize() {
@@ -363,9 +318,9 @@ window.AppMap = (() => {
     fitAllCustomers,
     toggleBaseLayer,
     locateUser,
-    startRouteTo,
-    toggleRouteInstructions,
-    clearRoute,
+    enterPinPicker,
+    confirmPinPicker,
+    cancelPinPicker,
     invalidateSize
   };
 })();

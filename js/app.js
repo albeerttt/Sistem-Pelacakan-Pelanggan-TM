@@ -187,7 +187,7 @@
                 ${
                   mapped
                     ? `<button type="button" class="btn btn-secondary btn-sm" data-action="locate-cust" data-id="${escapeHtml(c.idPel)}">Peta</button>`
-                    : `<button type="button" class="btn btn-primary btn-sm" data-action="edit-cust" data-id="${escapeHtml(c.idPel)}">Isi Koordinat</button>`
+                    : `<button type="button" class="btn btn-primary btn-sm" data-action="pin-cust" data-id="${escapeHtml(c.idPel)}">Tandai Lokasi</button>`
                 }
                 <button type="button" class="btn btn-ghost btn-sm" data-action="visit-cust" data-id="${escapeHtml(c.idPel)}">+ Kunjungan</button>
               </div>
@@ -308,10 +308,6 @@
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           <span>Kunjungan</span>
         </button>
-        <button type="button" class="action-tile" data-action="route-cust" data-id="${escapeHtml(c.idPel)}" ${mapped ? '' : 'disabled'}>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-          <span>Rute Peta</span>
-        </button>
         <button type="button" class="action-tile" data-action="edit-cust" data-id="${escapeHtml(c.idPel)}">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           <span>Edit Data</span>
@@ -325,8 +321,8 @@
       ${
         !mapped
           ? `<div class="card" style="background:#fff1f2;border-color:#fecdd3;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px">
-              <div style="font-size:12.5px;color:#9f1239"><strong>Koordinat belum diisi.</strong><br/>Tempel link Google Maps atau isi koordinat lewat Edit Data.</div>
-              <button type="button" class="btn btn-primary btn-sm" data-action="edit-cust" data-id="${escapeHtml(c.idPel)}">Isi</button>
+              <div style="font-size:12.5px;color:#9f1239"><strong>Lokasi belum ditandai di peta.</strong><br/>Tentukan titik koordinatnya sekarang.</div>
+              <button type="button" class="btn btn-primary btn-sm" data-action="pin-cust" data-id="${escapeHtml(c.idPel)}">Tandai</button>
             </div>`
           : ''
       }
@@ -471,6 +467,39 @@
     } catch (err) {
       showToast(err.message || 'Gagal menghapus pelanggan.', 'error');
     }
+  }
+
+  /* ==================== QUICK PIN LOCATION FOR EXISTING CUSTOMER ==================== */
+  function startQuickPinForCustomer(idPel) {
+    const cust = state.customers.find((c) => c.idPel === idPel);
+    if (!cust) return;
+    closeCustomerSheet();
+    switchView('view-map');
+
+    window.AppMap.enterPinPicker({
+      title: `Tandai Lokasi: ${cust.nama}`,
+      initialLat: hasCoords(cust) ? cust.latitude : undefined,
+      initialLng: hasCoords(cust) ? cust.longitude : undefined,
+      async onConfirm({ lat, lng }) {
+        try {
+          showToast('Menyimpan koordinat lokasi...', 'info', 2000);
+          await window.AppApi.updateCustomer(cust.idPel, {
+            ...cust,
+            latitude: lat,
+            longitude: lng
+          });
+          showToast(`Lokasi ${cust.nama} berhasil ditandai!`, 'success');
+          await syncData(false);
+          const updated = state.customers.find((x) => x.idPel === cust.idPel);
+          if (updated) window.AppMap.focusCustomer(updated, true);
+        } catch (err) {
+          showToast(err.message || 'Gagal menyimpan koordinat.', 'error');
+        }
+      },
+      onCancel() {
+        showToast('Penandaan lokasi dibatalkan.', 'info', 1800);
+      }
+    });
   }
 
   /* ==================== VISIT MODAL ==================== */
@@ -627,9 +656,10 @@
     document.getElementById('btnFitAll')?.addEventListener('click', () => window.AppMap.fitAllCustomers(state.customers));
     document.getElementById('fabAddCustomer')?.addEventListener('click', () => openCustomerModal(null));
 
-    // Route Banner Controls
-    document.getElementById('btnToggleRouteSteps')?.addEventListener('click', () => window.AppMap.toggleRouteInstructions());
-    document.getElementById('btnCloseRoute')?.addEventListener('click', () => window.AppMap.clearRoute());
+    // Pin Picker Controls
+    document.getElementById('btnPinUseGps')?.addEventListener('click', () => window.AppMap.locateUser({ fly: true }));
+    document.getElementById('btnPinConfirm')?.addEventListener('click', () => window.AppMap.confirmPinPicker());
+    document.getElementById('btnPinCancel')?.addEventListener('click', () => window.AppMap.cancelPinPicker());
 
     // List View Search & Filter
     document.getElementById('listSearchInput')?.addEventListener('input', (e) => {
@@ -688,6 +718,26 @@
         document.getElementById('custLng').value = pos.lng.toFixed(6);
         showToast(`Koordinat GPS diisi (±${Math.round(pos.accuracy)}m)`, 'success');
       } catch (_) {}
+    });
+    document.getElementById('btnFormPickMap')?.addEventListener('click', () => {
+      const curLat = parseFloat(document.getElementById('custLat').value);
+      const curLng = parseFloat(document.getElementById('custLng').value);
+      closeModal('customerModal');
+      switchView('view-map');
+      window.AppMap.enterPinPicker({
+        title: 'Pilih Titik Lokasi Pelanggan',
+        initialLat: Number.isNaN(curLat) ? undefined : curLat,
+        initialLng: Number.isNaN(curLng) ? undefined : curLng,
+        onConfirm({ lat, lng }) {
+          document.getElementById('custLat').value = lat;
+          document.getElementById('custLng').value = lng;
+          document.getElementById('customerModal')?.classList.remove('hidden');
+          showToast('Koordinat peta dimasukkan ke form.', 'success', 2000);
+        },
+        onCancel() {
+          document.getElementById('customerModal')?.classList.remove('hidden');
+        }
+      });
     });
 
     // Visit Form
@@ -764,6 +814,8 @@
             switchView('view-map');
             window.AppMap.focusCustomer(cust, true);
           }
+        } else if (action === 'pin-cust') {
+          startQuickPinForCustomer(id);
         } else if (action === 'visit-cust') {
           closeCustomerSheet();
           openVisitModal(id);
@@ -772,13 +824,6 @@
           if (cust) {
             closeCustomerSheet();
             openCustomerModal(cust);
-          }
-        } else if (action === 'route-cust') {
-          const cust = state.customers.find((c) => c.idPel === id);
-          if (cust) {
-            closeCustomerSheet();
-            switchView('view-map');
-            window.AppMap.startRouteTo(cust);
           }
         } else if (action === 'open-cust-sheet') {
           openCustomerSheet(id);
