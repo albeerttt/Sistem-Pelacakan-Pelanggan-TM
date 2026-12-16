@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0284C7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="description" content="Aplikasi Penandaan Lokasi & Riwayat Kunjungan Pelanggan Tegangan Menengah PLN UP3 Magelang" />
+  <title>TM Tracker — PLN UP3 Magelang</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet 1.9.4 Core CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <!-- Local Plugin CSS (dari folder proyek) -->
+  <link rel="stylesheet" href="./vendor/MarkerCluster.Default.css" />
+  <link rel="stylesheet" href="./vendor/leaflet-routing-machine.css" />
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+
+    <!-- ==================== VIEW 1: PETA ==================== -->
+    <section id="view-map" class="view view-map active" aria-label="Peta Pelanggan">
+      <!-- Floating Top Search & Filter Bar -->
+      <header class="map-top-bar" id="mapTopBar">
+        <div class="search-row">
+          <div class="brand-mini" title="PLN UP3 Magelang">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+          </div>
+          <div class="search-input-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="search"
+              id="mapSearchInput"
+              placeholder="Cari nama, ID Pel, alamat..."
+              autocomplete="off"
+              aria-label="Cari pelanggan"
+            />
+            <button type="button" id="mapSearchClear" class="icon-clear hidden" aria-label="Hapus pencarian">&times;</button>
+          </div>
+          <button type="button" id="btnSyncNow" class="sync-pill" title="Sinkronkan dengan Google Sheets">
+            <span class="sync-dot" id="syncDot"></span>
+            <span class="sync-label" id="syncLabel">Sinkron</span>
+          </button>
+        </div>
+
+        <div class="chip-strip" id="mapFilterChips" role="tablist" aria-label="Filter Pelanggan">
+          <button type="button" class="chip active" data-filter="all">Semua</button>
+          <button type="button" class="chip" data-filter="I3">I3 Industri</button>
+          <button type="button" class="chip" data-filter="B3">B3 Bisnis</button>
+          <button type="button" class="chip" data-filter="S2">S2 Sosial</button>
+          <button type="button" class="chip" data-filter="unmapped">Belum Ditandai</button>
+          <button type="button" class="chip" data-filter="visited">Sudah Dikunjungi</button>
+          <button type="button" class="chip" data-filter="unvisited">Belum Dikunjungi</button>
+        </div>
+
+        <!-- Quick Stats Pill -->
+        <div class="map-stats-pill" id="mapStatsPill">
+          <span><strong id="statTotal">0</strong> Pelanggan</span>
+          <span class="dot-sep">•</span>
+          <span><strong id="statMapped">0</strong> Ditandai</span>
+          <span class="dot-sep">•</span>
+          <span><strong id="statVisits">0</strong> Kunjungan</span>
+        </div>
+      </header>
+
+      <!-- Active Routing Banner -->
+      <div id="routeBanner" class="route-banner hidden" role="status">
+        <div class="route-banner-info">
+          <div class="route-banner-title" id="routeDestName">Rute ke Pelanggan</div>
+          <div class="route-banner-meta" id="routeSummary">Menghitung rute...</div>
+        </div>
+        <div class="route-banner-actions">
+          <button type="button" id="btnToggleRouteSteps" class="btn-mini">Detail</button>
+          <button type="button" id="btnCloseRoute" class="btn-mini btn-mini-danger">Tutup</button>
+        </div>
+      </div>
+
+      <!-- Leaflet Map Container -->
+      <div id="map" class="map-container"></div>
+
+      <!-- Floating Map Controls (Right Side) -->
+      <div class="map-fab-stack" id="mapFabStack">
+        <button type="button" id="btnLocateMe" class="map-ctrl-btn" title="Lokasi GPS Saya" aria-label="Lokasi GPS Saya">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+            <circle cx="12" cy="12" r="7"></circle>
+          </svg>
+        </button>
+        <button type="button" id="btnToggleLayer" class="map-ctrl-btn" title="Ganti Tampilan Peta / Satelit" aria-label="Ganti Tampilan Peta">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 17 12 22 22 17"></polyline>
+            <polyline points="2 12 12 17 22 12"></polyline>
+          </svg>
+        </button>
+        <button type="button" id="btnCompassToggle" class="map-ctrl-btn" title="Rotasi Kompas / Reset Utara" aria-label="Kompas dan Reset Utara">
+          <svg id="compassIcon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" fill-opacity="0.2"></polygon>
+          </svg>
+        </button>
+        <button type="button" id="btnFitAll" class="map-ctrl-btn" title="Tampilkan Semua Titik UP3 Magelang" aria-label="Tampilkan Semua Titik">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Primary FAB: Add Customer -->
+      <button type="button" id="fabAddCustomer" class="fab-primary" title="Tambah Pelanggan Baru" aria-label="Tambah Pelanggan Baru">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+
+      <!-- Precision Pin Picker Overlay -->
+      <div id="pinPickerOverlay" class="pin-picker-overlay hidden">
+        <div class="pin-picker-banner">
+          <strong id="pinPickerTitle">Pilih Lokasi Pelanggan</strong>
+          <span>Geser peta hingga tanda silang tepat di lokasi pelanggan</span>
+        </div>
+        <div class="pin-crosshair" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="48" height="48">
+            <circle cx="24" cy="24" r="10" fill="none" stroke="#0284C7" stroke-width="2.5"/>
+            <circle cx="24" cy="24" r="3" fill="#EF4444"/>
+            <line x1="24" y1="2" x2="24" y2="12" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="24" y1="36" x2="24" y2="46" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="2" y1="24" x2="12" y2="24" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="36" y1="24" x2="46" y2="24" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="pin-picker-bar">
+          <div class="pin-coords-readout" id="pinCoordsReadout">-7.470500, 110.217700</div>
+          <div class="pin-picker-btns">
+            <button type="button" id="btnPinUseGps" class="btn btn-secondary">GPS Saya</button>
+            <button type="button" id="btnPinCancel" class="btn btn-ghost">Batal</button>
+            <button type="button" id="btnPinConfirm" class="btn btn-primary">Gunakan Titik</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: DAFTAR PELANGGAN ==================== -->
+    <section id="view-list" class="view view-page" aria-label="Daftar Pelanggan">
+      <header class="page-header">
+        <div class="page-header-top">
+          <div>
+            <h1>Pelanggan TM</h1>
+            <p class="page-subtitle">Area PLN UP3 Magelang</p>
+          </div>
+          <button type="button" id="btnListAddCustomer" class="btn btn-primary btn-sm">+ Pelanggan</button>
+        </div>
+        <div class="page-search-wrap">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="search" id="listSearchInput" placeholder="Cari nama, ID Pel, alamat, atau HP..." autocomplete="off" />
+        </div>
+        <div class="chip-strip" id="listFilterChips">
+          <button type="button" class="chip active" data-filter="all">Semua</button>
+          <button type="button" class="chip" data-filter="unmapped">Belum Ditandai</button>
+          <button type="button" class="chip" data-filter="mapped">Sudah Ditandai</button>
+          <button type="button" class="chip" data-filter="I3">I3</button>
+          <button type="button" class="chip" data-filter="B3">B3</button>
+          <button type="button" class="chip" data-filter="S2">S2</button>
+        </div>
+      </header>
+      <div id="customerListContainer" class="page-content card-list"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: RIWAYAT KUNJUNGAN ==================== -->
+    <section id="view-visits" class="view view-page" aria-label="Riwayat Kunjungan">
+      <header class="page-header">
+        <div class="page-header-top">
+          <div>
+            <h1>Riwayat Kunjungan</h1>
+            <p class="page-subtitle">Log kunjungan lapangan tim UP3 Magelang</p>
+          </div>
+          <button type="button" id="btnAddVisitGlobal" class="btn btn-primary btn-sm">+ Kunjungan</button>
+        </div>
+        <div class="page-search-wrap">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="search" id="visitSearchInput" placeholder="Cari pelanggan, petugas, catatan..." autocomplete="off" />
+        </div>
+        <div class="chip-strip" id="visitStatusChips">
+          <button type="button" class="chip active" data-status="all">Semua</button>
+          <button type="button" class="chip" data-status="Selesai">Selesai</button>
+          <button type="button" class="chip" data-status="Perlu Tindak Lanjut">Perlu Tindak Lanjut</button>
+          <button type="button" class="chip" data-status="Menunggu Konfirmasi">Menunggu Konfirmasi</button>
+        </div>
+      </header>
+      <div id="visitListContainer" class="page-content card-list"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: PENGATURAN ==================== -->
+    <section id="view-settings" class="view view-page" aria-label="Pengaturan">
+      <header class="page-header">
+        <div class="page-header-top">
+          <div>
+            <h1>Pengaturan &amp; Database</h1>
+            <p class="page-subtitle">Integrasi Vercel + SteinHQ (Google Sheets)</p>
+          </div>
+        </div>
+      </header>
+      <div class="page-content settings-stack">
+        <!-- Connection Status Card -->
+        <div class="card settings-card">
+          <div class="card-title-row">
+            <h2>Status Koneksi Google Sheets</h2>
+            <span id="settingsConnBadge" class="badge badge-amber">Memeriksa...</span>
+          </div>
+          <p id="settingsConnDesc" class="muted-text">
+            Aplikasi terhubung langsung ke Google Sheets Anda melalui API <strong>SteinHQ</strong> (lewat backend <code>/api/*</code> di Vercel atau langsung dari browser saat preview lokal).
+          </p>
+          <div class="settings-btn-grid">
+            <button type="button" id="btnTestConnection" class="btn btn-primary">Tes &amp; Sinkronkan</button>
+            <a href="https://docs.google.com/spreadsheets/d/1-e4BCyZWsSUHAl10_KL7rq85YghYfF5ATT4G2NrmPXM/edit" target="_blank" rel="noopener" class="btn btn-secondary">Buka Spreadsheet</a>
+          </div>
+        </div>
+
+        <!-- Maintenance Tools -->
+        <div class="card settings-card">
+          <h2>Utilitas Data</h2>
+          <p class="muted-text">
+            Jika koordinat di Spreadsheet terformat dengan pemisah ribuan Indonesia (misal <code>-7.468.893...</code>), klik tombol di bawah untuk menormalkan seluruh baris koordinat menjadi angka desimal rapi.
+          </p>
+          <div class="settings-btn-grid">
+            <button type="button" id="btnFixCoords" class="btn btn-secondary">Normalisasi Koordinat Sheet</button>
+            <button type="button" id="btnExportCustomersCsv" class="btn btn-ghost">Export CSV Pelanggan</button>
+            <button type="button" id="btnExportVisitsCsv" class="btn btn-ghost">Export CSV Kunjungan</button>
+            <button type="button" id="btnResetLocalCache" class="btn btn-ghost">Reset Cache Lokal</button>
+          </div>
+        </div>
+
+        <!-- Custom SteinHQ / API Endpoint -->
+        <div class="card settings-card">
+          <h2>URL API SteinHQ</h2>
+          <p class="muted-text">
+            Sudah terisi otomatis dengan endpoint SteinHQ Spreadsheet Anda. Ubah hanya jika membuat storage SteinHQ baru.
+          </p>
+          <div class="form-group">
+            <label for="inputApiBase">SteinHQ Storage URL</label>
+            <div class="inline-input-row">
+              <input type="url" id="inputApiBase" placeholder="https://api.steinhq.com/v1/storages/..." />
+              <button type="button" id="btnSaveApiBase" class="btn btn-primary btn-sm">Simpan</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Setup Guide -->
+        <div class="card settings-card">
+          <h2>Panduan Deploy ke Vercel (1 Menit)</h2>
+          <ol class="setup-steps">
+            <li>Push folder proyek ini ke repository <strong>GitHub</strong> Anda.</li>
+            <li>Buka <strong>Vercel</strong> → <strong>Add New Project</strong> → pilih repository tersebut.</li>
+            <li><em>(Opsional)</em> Tambahkan Environment Variable <code>STEIN_API_URL</code> di Vercel jika ingin mengganti endpoint SteinHQ tanpa mengubah kode. Secara default URL SteinHQ Anda sudah aktif.</li>
+            <li>Klik <strong>Deploy</strong> — selesai! Tanpa Google Cloud Console dan tanpa Apps Script.</li>
+            <li>Buka di HP lalu pilih <strong>Add to Home Screen</strong> agar tampil seperti aplikasi mobile native.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+    <nav class="bottom-nav" id="bottomNav" aria-label="Navigasi Utama">
+      <button type="button" class="nav-item active" data-view="view-map">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+          <line x1="8" y1="2" x2="8" y2="18"></line>
+          <line x1="16" y1="6" x2="16" y2="22"></line>
+        </svg>
+        <span>Peta</span>
+      </button>
+      <button type="button" class="nav-item" data-view="view-list">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <line x1="3" y1="6" x2="3.01" y2="6"></line>
+          <line x1="3" y1="12" x2="3.01" y2="12"></line>
+          <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+        <span>Pelanggan</span>
+      </button>
+      <button type="button" class="nav-item" data-view="view-visits">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span>Kunjungan</span>
+      </button>
+      <button type="button" class="nav-item" data-view="view-settings">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Pengaturan</span>
+      </button>
+    </nav>
+
+    <!-- ==================== CUSTOMER DETAIL BOTTOM SHEET ==================== -->
+    <div id="sheetBackdrop" class="sheet-backdrop hidden"></div>
+    <aside id="customerSheet" class="bottom-sheet hidden" aria-label="Detail Pelanggan">
+      <div class="sheet-handle-wrap" id="sheetCloseHandle">
+        <div class="sheet-handle"></div>
+      </div>
+      <div id="customerSheetBody" class="sheet-body"></div>
+    </aside>
+
+    <!-- ==================== MODAL: TAMBAH / EDIT PELANGGAN ==================== -->
+    <div id="customerModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="customerModalTitle">
+      <div class="modal-backdrop" data-close-modal="customerModal"></div>
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 id="customerModalTitle">Tambah Pelanggan TM</h2>
+          <button type="button" class="modal-close" data-close-modal="customerModal" aria-label="Tutup">&times;</button>
+        </div>
+        <form id="customerForm" class="modal-body">
+          <input type="hidden" id="custOriginalIdPel" />
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="custIdPel">ID Pel *</label>
+              <input type="text" id="custIdPel" inputmode="numeric" placeholder="5215xxxxxxxx" required />
+            </div>
+            <div class="form-group">
+              <label for="custTarif">Tarif *</label>
+              <select id="custTarif" required>
+                <option value="I3">I3 (Industri)</option>
+                <option value="B3">B3 (Bisnis)</option>
+                <option value="S2">S2 (Sosial / RS)</option>
+                <option value="S3">S3 (Sosial Besar)</option>
+                <option value="P2">P2 (Pemerintah)</option>
+                <option value="L">L (Layanan Khusus)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="custNama">Nama Pelanggan *</label>
+            <input type="text" id="custNama" placeholder="PT / RSUD / Instansi..." required />
+          </div>
+
+          <div class="form-group">
+            <label for="custDaya">Daya (kVA) *</label>
+            <input type="number" id="custDaya" min="1" step="any" placeholder="Contoh: 555" required />
+          </div>
+
+          <div class="form-group">
+            <label for="custAlamat">Alamat Lengkap</label>
+            <textarea id="custAlamat" rows="2" placeholder="Jalan, Desa/Kelurahan, Kecamatan, Kabupaten/Kota"></textarea>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="custNoHp">No HP Pemohon</label>
+              <input type="tel" id="custNoHp" placeholder="08xxxxxxxxxx" />
+            </div>
+            <div class="form-group">
+              <label for="custNoTelp">No Telp Pemohon</label>
+              <input type="tel" id="custNoTelp" placeholder="0293xxxxxx / 08xxx" />
+            </div>
+          </div>
+
+          <div class="coord-box">
+            <div class="coord-box-header">
+              <span>Koordinat Lokasi</span>
+              <div class="coord-box-actions">
+                <button type="button" id="btnFormUseGps" class="btn-chip">GPS Saat Ini</button>
+                <button type="button" id="btnFormPickMap" class="btn-chip btn-chip-primary">Pilih di Peta</button>
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="custLat">Latitude</label>
+                <input type="text" id="custLat" inputmode="decimal" placeholder="-7.468894" />
+              </div>
+              <div class="form-group">
+                <label for="custLng">Longitude</label>
+                <input type="text" id="custLng" inputmode="decimal" placeholder="110.226781" />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <input type="text" id="custQuickPasteCoord" placeholder="Tempel koordinat / link Google Maps (misal -7.4688, 110.2267)" />
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" id="btnDeleteCustomer" class="btn btn-danger-outline hidden">Hapus</button>
+            <div class="modal-footer-right">
+              <button type="button" class="btn btn-ghost" data-close-modal="customerModal">Batal</button>
+              <button type="submit" id="btnSaveCustomer" class="btn btn-primary">Simpan Data</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: CATAT KUNJUNGAN ==================== -->
+    <div id="visitModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="visitModalTitle">
+      <div class="modal-backdrop" data-close-modal="visitModal"></div>
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 id="visitModalTitle">Catat Kunjungan</h2>
+          <button type="button" class="modal-close" data-close-modal="visitModal" aria-label="Tutup">&times;</button>
+        </div>
+        <form id="visitForm" class="modal-body">
+          <div class="form-group">
+            <label for="visitCustomerSelect">Pelanggan *</label>
+            <select id="visitCustomerSelect" required></select>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="visitTanggal">Tanggal &amp; Waktu *</label>
+              <input type="datetime-local" id="visitTanggal" required />
+            </div>
+            <div class="form-group">
+              <label for="visitPetugas">Nama Petugas *</label>
+              <input type="text" id="visitPetugas" placeholder="Nama petugas lapangan" required />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="visitKeperluan">Keperluan Kunjungan</label>
+              <select id="visitKeperluan">
+                <option value="Kunjungan Rutin / Silaturahmi">Kunjungan Rutin / Silaturahmi</option>
+                <option value="Inspeksi AMR / Kubikel TM">Inspeksi AMR / Kubikel TM</option>
+                <option value="Pemeliharaan Preventif">Pemeliharaan Preventif</option>
+                <option value="Penanganan Gangguan">Penanganan Gangguan</option>
+                <option value="Survei Tambah Daya / Layanan">Survei Tambah Daya / Layanan</option>
+                <option value="Penagihan / Administrasi">Penagihan / Administrasi</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="visitStatus">Status Tindak Lanjut</label>
+              <select id="visitStatus">
+                <option value="Selesai">Selesai</option>
+                <option value="Perlu Tindak Lanjut">Perlu Tindak Lanjut</option>
+                <option value="Menunggu Konfirmasi">Menunggu Konfirmasi</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="visitCatatan">Catatan Hasil Kunjungan</label>
+            <textarea id="visitCatatan" rows="3" placeholder="Ringkasan kondisi peralatan, keluhan pelanggan, atau rencana tindak lanjut..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="visitFotoFile">Dokumentasi Foto (Opsional)</label>
+            <div class="photo-upload-row">
+              <label class="btn btn-secondary btn-sm photo-file-label">
+                Ambil / Pilih Foto
+                <input type="file" id="visitFotoFile" accept="image/*" capture="environment" hidden />
+              </label>
+              <button type="button" id="btnClearPhoto" class="btn btn-ghost btn-sm hidden">Hapus Foto</button>
+            </div>
+            <div id="visitPhotoPreviewWrap" class="photo-preview-wrap hidden">
+              <img id="visitPhotoPreview" alt="Preview foto kunjungan" />
+            </div>
+            <input type="url" id="visitFotoUrl" placeholder="Atau tempel tautan foto Google Drive (https://...)" style="margin-top:8px" />
+          </div>
+
+          <div class="modal-footer">
+            <div></div>
+            <div class="modal-footer-right">
+              <button type="button" class="btn btn-ghost" data-close-modal="visitModal">Batal</button>
+              <button type="submit" id="btnSaveVisit" class="btn btn-primary">Simpan Kunjungan</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: PREVIEW FOTO ==================== -->
+    <div id="photoModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" data-close-modal="photoModal"></div>
+      <div class="photo-modal-box">
+        <button type="button" class="photo-modal-close" data-close-modal="photoModal" aria-label="Tutup">&times;</button>
+        <img id="photoModalImg" alt="Dokumentasi kunjungan" />
+      </div>
+    </div>
+
+    <!-- ==================== TOAST CONTAINER ==================== -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  </div>
+
+  <!-- Leaflet 1.9.4 Core JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <!-- Plugin 1: leaflet-rotate (LOKAL dari folder proyek) -->
+  <script src="./vendor/leaflet-rotate.js"></script>
+  <!-- Plugin 2: Leaflet.markercluster -->
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
+  <!-- Plugin 3: leaflet-routing-machine -->
+  <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js" crossorigin=""></script>
+
+  <!-- App Modules -->
+  <script src="./js/config.js"></script>
+  <script src="./js/utils.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/map.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

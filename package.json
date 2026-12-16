@@ -1,0 +1,9 @@
+{
+  "name": "tm-tracker-up3-magelang",
+  "version": "1.0.0",
+  "description": "Aplikasi Web Mobile Penandaan Lokasi & Riwayat Kunjungan Pelanggan Tegangan Menengah PLN UP3 Magelang",
+  "private": true,
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
