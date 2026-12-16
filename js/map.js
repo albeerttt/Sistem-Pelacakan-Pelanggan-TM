@@ -37,10 +37,9 @@ window.AppMap = (() => {
       bearing: 0
     });
 
-    streetLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      maxZoom: 20,
-      subdomains: 'abcd',
-      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
     }).addTo(map);
 
     satelliteLayer = L.tileLayer(
@@ -52,10 +51,9 @@ window.AppMap = (() => {
     );
 
     satelliteLabelLayer = L.tileLayer(
-      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
       {
-        maxZoom: 20,
-        subdomains: 'abcd',
+        maxZoom: 19,
         pane: 'overlayPane'
       }
     );
@@ -179,7 +177,11 @@ window.AppMap = (() => {
       map.flyTo(pts[0], 15);
       return;
     }
-    map.fitBounds(L.latLngBounds(pts), { padding: [70, 70], maxZoom: 15 });
+    map.fitBounds(L.latLngBounds(pts), {
+      paddingTopLeft: [40, 160],
+      paddingBottomRight: [40, 75],
+      maxZoom: 15
+    });
   }
 
   function toggleBaseLayer() {
