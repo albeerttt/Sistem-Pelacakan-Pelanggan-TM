@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tm-magelang-v1';
+const CACHE_NAME = 'tm-magelang-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
