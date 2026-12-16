@@ -4,8 +4,8 @@ window.APP_CONFIG = {
   DEFAULT_STEIN_URL: 'https://api.steinhq.com/v1/storages/6b2243a692b1163e9771556e',
   UP3_OFFICE: {
     name: 'PLN UP3 Magelang',
-    lat: -7.4797,
-    lng: 110.2177
+    lat: -7.475817296747665,
+    lng: 110.21902951059292
   },
   DEFAULT_MAP_CENTER: [-7.41, 110.21],
   DEFAULT_MAP_ZOOM: 11,

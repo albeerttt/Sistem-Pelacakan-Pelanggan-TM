@@ -663,7 +663,6 @@
     document.getElementById('btnSyncNow')?.addEventListener('click', () => syncData(false));
     document.getElementById('btnLocateMe')?.addEventListener('click', () => window.AppMap.locateUser({ fly: true }));
     document.getElementById('btnToggleLayer')?.addEventListener('click', () => window.AppMap.toggleBaseLayer());
-    document.getElementById('btnCompassToggle')?.addEventListener('click', () => window.AppMap.handleCompassClick());
     document.getElementById('btnFitAll')?.addEventListener('click', () => window.AppMap.fitAllCustomers(state.customers));
     document.getElementById('fabAddCustomer')?.addEventListener('click', () => openCustomerModal(null));
 

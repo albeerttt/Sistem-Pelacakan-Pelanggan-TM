@@ -26,15 +26,7 @@ window.AppMap = (() => {
     map = L.map('map', {
       center: DEFAULT_MAP_CENTER,
       zoom: DEFAULT_MAP_ZOOM,
-      zoomControl: false,
-      rotate: true,
-      touchRotate: true,
-      shiftKeyRotate: true,
-      rotateControl: {
-        closeOnZeroBearing: false,
-        position: 'topleft'
-      },
-      bearing: 0
+      zoomControl: false
     });
 
     streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -79,14 +71,6 @@ window.AppMap = (() => {
     }
     map.addLayer(clusterGroup);
 
-    // Sinkronkan ikon kompas saat peta diputar (leaflet-rotate)
-    map.on('rotate', () => {
-      const icon = document.getElementById('compassIcon');
-      if (icon && typeof map.getBearing === 'function') {
-        icon.style.transform = `rotate(${map.getBearing()}deg)`;
-      }
-    });
-
     // Update live koordinat saat Pin Picker aktif
     map.on('move', () => {
       if (pinPickerState) {
@@ -98,15 +82,37 @@ window.AppMap = (() => {
       }
     });
 
-    // Penanda Kantor PLN UP3 Magelang (referensi)
-    L.circleMarker([UP3_OFFICE.lat, UP3_OFFICE.lng], {
-      radius: 6,
-      color: '#0c4a6e',
-      weight: 2,
-      fillColor: '#fde047',
-      fillOpacity: 0.95
+    // Marker khusus Kantor PLN UP3 Magelang (bentuk & warna berbeda dari pin pelanggan)
+    const up3Icon = L.divIcon({
+      className: 'up3-hq-marker-wrap',
+      iconSize: [74, 52],
+      iconAnchor: [37, 44],
+      popupAnchor: [0, -40],
+      html: `
+        <div class="up3-hq-marker">
+          <div class="up3-hq-badge" title="Kantor PLN UP3 Magelang">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="#fde047" stroke="#fde047" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+          </div>
+          <div class="up3-hq-label">UP3 MGL</div>
+        </div>
+      `
+    });
+
+    L.marker([UP3_OFFICE.lat, UP3_OFFICE.lng], {
+      icon: up3Icon,
+      zIndexOffset: 500,
+      title: UP3_OFFICE.name
     })
-      .bindTooltip('Kantor PLN UP3 Magelang', { direction: 'top' })
+      .bindTooltip('⚡ Kantor PLN UP3 Magelang', { direction: 'top', offset: [0, -38] })
+      .bindPopup(
+        `<div style="font-family:inherit;line-height:1.4">
+          <strong style="color:#0c4a6e;font-size:13.5px">⚡ ${escapeHtml(UP3_OFFICE.name)}</strong><br/>
+          <span style="font-size:11.5px;color:#475569">Kantor Induk / Titik Awal Rute Default</span><br/>
+          <code style="font-size:11px;color:#0369a1">${UP3_OFFICE.lat.toFixed(6)}, ${UP3_OFFICE.lng.toFixed(6)}</code>
+        </div>`
+      )
       .addTo(map);
   }
 
@@ -201,32 +207,6 @@ window.AppMap = (() => {
       streetLayer.addTo(map);
       if (btn) btn.classList.remove('active');
       showToast('Mode Peta Jalan aktif', 'info', 1800);
-    }
-  }
-
-  function handleCompassClick() {
-    if (!map || typeof map.getBearing !== 'function') return;
-    const currentBearing = Math.round(map.getBearing());
-    if (currentBearing !== 0) {
-      map.resetNorth({ animate: true });
-      if (map.compassBearing && map.compassBearing.enabled()) {
-        map.compassBearing.disable();
-      }
-      const btn = document.getElementById('btnCompassToggle');
-      if (btn) btn.classList.remove('active');
-      showToast('Orientasi peta dikembalikan ke Utara', 'info', 1800);
-      return;
-    }
-
-    // Coba aktifkan kompas perangkat; jika desktop tanpa sensor, putar 45 derajat untuk demo rotasi
-    if (map.compassBearing && 'ondeviceorientation' in window && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
-      map.compassBearing.enable();
-      const btn = document.getElementById('btnCompassToggle');
-      if (btn) btn.classList.add('active');
-      showToast('Kompas otomatis aktif (ketuk lagi untuk reset Utara)', 'info', 2500);
-    } else {
-      map.setBearing(45, { animate: true });
-      showToast('Peta diputar 45° (Shift+Scroll / 2 jari untuk memutar bebas, ketuk lagi reset Utara)', 'info', 2600);
     }
   }
 
@@ -438,7 +418,6 @@ window.AppMap = (() => {
     focusCustomer,
     fitAllCustomers,
     toggleBaseLayer,
-    handleCompassClick,
     locateUser,
     startRouteTo,
     toggleRouteInstructions,
