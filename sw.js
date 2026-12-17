@@ -1,16 +1,16 @@
-const CACHE_NAME = 'tm-magelang-v5';
+const CACHE_NAME = 'tm-magelang-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=5',
-  './js/config.js?v=5',
-  './js/utils.js?v=5',
-  './js/api.js?v=5',
-  './js/map.js?v=5',
-  './js/app.js?v=5',
+  './css/style.css?v=6',
+  './js/config.js?v=6',
+  './js/utils.js?v=6',
+  './js/api.js?v=6',
+  './js/map.js?v=6',
+  './js/app.js?v=6',
   './vendor/MarkerCluster.Default.css',
-  './assets/icon.svg'
+  './assets/logo-pln.png'
 ];
 
 self.addEventListener('install', (event) => {

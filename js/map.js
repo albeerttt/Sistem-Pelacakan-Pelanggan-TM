@@ -79,20 +79,18 @@ window.AppMap = (() => {
       }
     });
 
-    // Marker khusus Kantor PLN UP3 Magelang (bentuk & warna berbeda dari pin pelanggan)
+    // Marker khusus Kantor PLN UP3 Magelang dengan logo PLN
     const up3Icon = L.divIcon({
       className: 'up3-hq-marker-wrap',
-      iconSize: [74, 52],
-      iconAnchor: [37, 44],
-      popupAnchor: [0, -40],
+      iconSize: [96, 58],
+      iconAnchor: [48, 36],
+      popupAnchor: [0, -34],
       html: `
         <div class="up3-hq-marker">
-          <div class="up3-hq-badge" title="Kantor PLN UP3 Magelang">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="#fde047" stroke="#fde047" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-            </svg>
+          <div class="up3-hq-badge" title="PLN UP3 Magelang">
+            <img src="./assets/logo-pln.png" alt="PLN UP3 Magelang" />
           </div>
-          <div class="up3-hq-label">UP3 MGL</div>
+          <div class="up3-hq-label">UP3 Magelang</div>
         </div>
       `
     });
@@ -102,12 +100,12 @@ window.AppMap = (() => {
       zIndexOffset: 500,
       title: UP3_OFFICE.name
     })
-      .bindTooltip('⚡ Kantor PLN UP3 Magelang', { direction: 'top', offset: [0, -38] })
+      .bindTooltip('PLN UP3 Magelang', { direction: 'top', offset: [0, -36] })
       .bindPopup(
         `<div style="font-family:inherit;line-height:1.4">
-          <strong style="color:#0c4a6e;font-size:13.5px">⚡ ${escapeHtml(UP3_OFFICE.name)}</strong><br/>
+          <strong style="color:#005b8f;font-size:13.5px">${escapeHtml(UP3_OFFICE.name)}</strong><br/>
           <span style="font-size:11.5px;color:#475569">Kantor Induk PLN UP3 Magelang</span><br/>
-          <code style="font-size:11px;color:#0369a1">${UP3_OFFICE.lat.toFixed(6)}, ${UP3_OFFICE.lng.toFixed(6)}</code>
+          <code style="font-size:11px;color:#0082c8">${UP3_OFFICE.lat.toFixed(6)}, ${UP3_OFFICE.lng.toFixed(6)}</code>
         </div>`
       )
       .addTo(map);

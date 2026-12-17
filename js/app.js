@@ -528,8 +528,10 @@
 
   function clearPendingPhoto() {
     state.pendingPhotoDataUrl = '';
-    const fileInput = document.getElementById('visitFotoFile');
-    if (fileInput) fileInput.value = '';
+    const camInput = document.getElementById('visitFotoCamera');
+    const galInput = document.getElementById('visitFotoGallery');
+    if (camInput) camInput.value = '';
+    if (galInput) galInput.value = '';
     document.getElementById('visitPhotoPreviewWrap')?.classList.add('hidden');
     document.getElementById('btnClearPhoto')?.classList.add('hidden');
   }
@@ -742,7 +744,8 @@
 
     // Visit Form
     document.getElementById('visitForm')?.addEventListener('submit', handleSaveVisit);
-    document.getElementById('visitFotoFile')?.addEventListener('change', handlePhotoSelected);
+    document.getElementById('visitFotoCamera')?.addEventListener('change', handlePhotoSelected);
+    document.getElementById('visitFotoGallery')?.addEventListener('change', handlePhotoSelected);
     document.getElementById('btnClearPhoto')?.addEventListener('click', clearPendingPhoto);
 
     // Settings buttons

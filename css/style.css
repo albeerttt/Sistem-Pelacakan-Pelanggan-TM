@@ -123,15 +123,24 @@ button, input, select, textarea {
 }
 
 .brand-mini {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  background: linear-gradient(135deg, var(--primary), var(--primary-deep));
-  color: #fde047;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #fff200;
+  border: 1.5px solid #00a2e9;
+  box-shadow: 0 2px 6px rgba(0, 91, 143, 0.18);
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.brand-mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .search-input-wrap {
@@ -437,31 +446,40 @@ button, input, select, textarea {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
 }
 
 .up3-hq-badge {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #0c4a6e, #0284c7);
-  border: 2.5px solid #fde047;
-  box-shadow: 0 4px 12px rgba(12, 74, 110, 0.48), 0 0 0 2px rgba(255, 255, 255, 0.9);
+  background: #fff200;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 0 0 1.5px #00a2e9, 0 4px 12px rgba(0, 91, 143, 0.35);
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
+.up3-hq-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .up3-hq-label {
-  background: #0c4a6e;
-  color: #fde047;
-  font-size: 9.5px;
+  background: #ffffff;
+  color: #005b8f;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.03em;
-  padding: 1.5px 6px;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  padding: 2.5px 7px;
   border-radius: 999px;
-  border: 1.5px solid #ffffff;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+  border: 1.5px solid #00a2e9;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
   white-space: nowrap;
 }
 
@@ -1170,6 +1188,7 @@ button, input, select, textarea {
 .photo-upload-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
